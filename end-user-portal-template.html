@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Portal</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter font — clean and legible for end-customer audiences -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- Rewst CSS theme (base) -->
+  <style>
+    {{ CSS_THEME }}
+  </style>
+
+  <!-- Pre-render: set background immediately to prevent flash of wrong color.
+       Default is dark; only light if user has explicitly toggled it. -->
+  <script>
+    (function() {
+      var stored = localStorage.getItem('end-user-portal-theme');
+      var dark = stored !== 'light';
+      var bg = dark ? '#0a0d14' : '#f8fafc';
+      document.documentElement.style.background = bg;
+      document.body && (document.body.style.background = bg);
+    })();
+  </script>
+
+  <!-- Portal boot styles -->
+  <style>
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0a0d14;
+      margin: 0;
+    }
+
+    @keyframes eup-spin { to { transform: rotate(360deg); } }
+    @keyframes eup-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    #loading-spinner {
+      width: 34px; height: 34px;
+      border: 3px solid rgba(255,255,255,0.08);
+      border-top-color: #009490;
+      border-radius: 50%;
+      animation: eup-spin 0.75s linear infinite;
+      margin: 0 auto 14px;
+    }
+    #loading-overlay { transition: opacity 0.3s ease; }
+    #loading-overlay.fade-out { opacity: 0; pointer-events: none; }
+
+    /* Thin custom scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+  </style>
+</head>
+<body style="background:#0a0d14;margin:0;">
+
+  <!-- Boot overlay — kept on ONE line: Rewst's Jinja2 pass can turn real newlines inside raw (non-script) HTML text into literal visible "\n" characters. See CLAUDE.md "Boot Overlay Must Stay on One Line". -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 flex items-center justify-center" style="background:#0a0d14;"><div class="text-center"><div id="loading-spinner"></div><p id="loading-status" style="color:#3e526a;font-weight:500;font-size:13px;letter-spacing:0.03em;">Loading your portal&hellip;</p></div></div>
+
+  <!-- App root — end-user-portal.js writes its shell into #page-content -->
+  <div id="app-root" class="hidden">
+    <main id="page-content" style="padding:0;margin:0;"></main>
+  </div>
+
+  <script type="module">
+    // ============================================
+    // END-USER PORTAL — Boot
+    // ============================================
+
+    // Shared libraries — substituted by build.js
+    {{ GRAPHQL_LIB }}
+    {{ DOM_BUILDER }}
+
+    (async function() {
+      const _start = Date.now();
+      const DEBUG  = window.DEBUG_MODE || false;
+      const log    = (...a) => { if (DEBUG) console.log('[EndUserPortal]', ...a); };
+
+      // Initialize Rewst
+      const rewst = new RewstApp({ debug: DEBUG });
+      try {
+        await rewst.init();
+        log('Initialized, orgId:', rewst.getOrgId());
+      } catch (error) {
+        console.error('[EndUserPortal] init failed', error);
+        if (error.isSessionExpired && RewstDOM.showSessionExpired) {
+          RewstDOM.showSessionExpired(error.loginUrl);
+        }
+        return;
+      }
+
+      // Expose globals for page module + console debugging
+      window.rewst    = rewst;
+      window.rewstApp = rewst;
+      window.RewstDOM = RewstDOM;
+
+      // ---- Lightweight page router ----
+      const _pages = {};
+      function registerPage(name, fn) { _pages[name] = fn; }
+      async function navigateTo(name) {
+        const el = document.getElementById('page-content');
+        if (!_pages[name]) {
+          el.innerHTML = `<p style="color:#dc2626;padding:20px;">Page not found: ${name}</p>`;
+          return;
+        }
+        el.innerHTML = '';
+        await _pages[name](el);
+      }
+      window.registerPage = registerPage;
+      window.navigateTo   = navigateTo;
+
+      // ============================================
+      // END-USER PORTAL PAGE MODULE — substituted by build.js
+      // ============================================
+      {{ PAGE_PORTAL }}
+
+      // ---- Show app once ready ----
+      const elapsed = Date.now() - _start;
+      await new Promise(r => setTimeout(r, Math.max(0, 500 - elapsed)));
+      const overlay = document.getElementById('loading-overlay');
+      overlay.classList.add('fade-out');
+      setTimeout(() => { overlay.style.display = 'none'; }, 320);
+      document.getElementById('app-root').classList.remove('hidden');
+
+      await navigateTo('end-user-portal');
+      log('End-user portal ready');
+    })();
+  </script>
+</body>
+</html>

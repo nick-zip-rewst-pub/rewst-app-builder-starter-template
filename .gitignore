@@ -1,0 +1,38 @@
+# Local publish script (contains personal paths)
+publish.js
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+
+# Claude — entire directory (session/config noise)
+.claude/
+
+# Editor settings
+.vscode/
+.idea/
+
+# One-off design artifacts that aren't source
+conversation-transcript.md
+
+# Separate nested project with its own git history — not part of this repo
+automation-roadmap/
+
+# Internal correspondence drafts — not template documentation, contain real
+# customer names/emails
+email-to-austin-app-builder-org-context.md
+docs/utilize-portal-email.md
+form-portal-update-email-draft.md
+customer-email-fix2.md
+docs/roborewsty-get-client-users-output-fix-prompt.md
+
+# Scratch/one-off hotfix copies superseded by the maintained pages/src files —
+# never whitelabeled, contain real client data
+asset-manager-fixed.html
+asset-manager-child-level-fix.html
+asset-manager-multi-tenant-fix.md
+customer-inventory-fixed.html
+customer-inventory-fixed.txt
+harness-tbr-report-standalone.html

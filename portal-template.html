@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Portal</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Poppins font — matches Acme's marketing site -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- Rewst CSS theme (base) -->
+  <style>
+    {{ CSS_THEME }}
+  </style>
+
+  <!-- Portal-specific styling — dark Acme shell + boot overlay -->
+  <style>
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #08090e !important;
+      margin: 0;
+    }
+    @keyframes portal-spin { to { transform: rotate(360deg); } }
+    #loading-spinner {
+      width: 40px; height: 40px;
+      border: 3px solid rgba(255,255,255,0.07);
+      border-top-color: #1ABC9C;
+      border-radius: 50%;
+      animation: portal-spin 0.75s linear infinite;
+      margin: 0 auto 16px;
+    }
+    #loading-overlay { transition: opacity 0.4s ease; }
+    #loading-overlay.fade-out { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body style="background:#08090e;margin:0;">
+
+  <!-- Boot overlay — kept on ONE line: Rewst's Jinja2 pass can turn real newlines inside raw (non-script) HTML text into literal visible "\n" characters. See CLAUDE.md "Boot Overlay Must Stay on One Line". Shows the Acme wordmark so the first beat of the page already feels like Acme's tool, not a generic dashboard. -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 flex items-center justify-center" style="background:#08090e;"><div class="text-center"><img src="https://acme.example/assets/logo-full-white.png" alt="Acme" style="height:42px;width:auto;display:block;margin:0 auto 28px;opacity:0.95;" onerror="this.style.display='none'"><div id="loading-spinner"></div><p id="loading-status" style="color:#3d5070;font-weight:500;font-size:13px;letter-spacing:0.04em;">Loading your workspace&hellip;</p></div></div>
+
+  <!-- App root — portal.js writes its full shell into #page-content -->
+  <div id="app-root" class="hidden">
+    <main id="page-content" style="padding:0;margin:0;"></main>
+  </div>
+
+  <script type="module">
+    // ============================================
+    // CLIENT PORTAL — Boot
+    // ============================================
+
+    // Shared libraries — substituted by build.js
+    {{ GRAPHQL_LIB }}
+    {{ DOM_BUILDER }}
+
+    (async function() {
+      const _start = Date.now();
+      const DEBUG  = window.DEBUG_MODE || false;
+      const log = (...a) => { if (DEBUG) console.log('[Portal]', ...a); };
+
+      // Initialize Rewst
+      const rewst = new RewstApp({ debug: DEBUG });
+      try {
+        await rewst.init();
+        log('Initialized, orgId:', rewst.getOrgId());
+      } catch (error) {
+        console.error('[Portal] init failed', error);
+        if (error.isSessionExpired && RewstDOM.showSessionExpired) {
+          RewstDOM.showSessionExpired(error.loginUrl);
+        }
+        return;
+      }
+
+      // Expose globals for the portal page module + console debugging
+      window.rewst    = rewst;
+      window.rewstApp = rewst;
+      window.RewstDOM = RewstDOM;
+
+      // ---- Page management (lightweight router) ----
+      const _pages = {};
+      function registerPage(name, fn) { _pages[name] = fn; }
+      async function navigateTo(name) {
+        const el = document.getElementById('page-content');
+        if (!_pages[name]) {
+          el.innerHTML = `<p style="color:#ef4444;padding:20px;">Page not found: ${name}</p>`;
+          return;
+        }
+        el.innerHTML = '';
+        await _pages[name](el);
+      }
+      window.registerPage = registerPage;
+      window.navigateTo   = navigateTo;
+
+      // ============================================
+      // PORTAL PAGE MODULE — substituted by build.js
+      // ============================================
+      {{ PAGE_PORTAL }}
+
+      // ---- Show app once ready ----
+      const elapsed = Date.now() - _start;
+      await new Promise(r => setTimeout(r, Math.max(0, 800 - elapsed)));
+      const overlay = document.getElementById('loading-overlay');
+      overlay.classList.add('fade-out');
+      setTimeout(() => { overlay.style.display = 'none'; }, 420);
+      document.getElementById('app-root').classList.remove('hidden');
+
+      await navigateTo('portal');
+      log('Portal ready');
+    })();
+  </script>
+</body>
+</html>

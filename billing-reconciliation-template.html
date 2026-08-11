@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Billing Reconciliation</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind class-based dark mode — flip 'dark' class on <html>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script>
+    // Apply persisted theme BEFORE rendering to avoid a light-flash.
+    // Default is dark for this internal tool; only switches to light if a
+    // future toggle explicitly sets the localStorage key to 'light'.
+    (function() {
+      var stored = null;
+      try { stored = localStorage.getItem('rewst-billing-recon-theme'); } catch (e) {}
+      var isDark = stored !== 'light';
+      var bg = isDark ? '#0F172A' : '#ECEFF1';
+      if (isDark) document.documentElement.classList.add('dark');
+      document.documentElement.style.backgroundColor = bg;
+      var setBodyBg = function() {
+        if (document.body) document.body.style.backgroundColor = bg;
+      };
+      if (document.body) setBodyBg();
+      else document.addEventListener('DOMContentLoaded', setBodyBg);
+    })();
+  </script>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- Rewst CSS theme (base) -->
+  <style>
+    {{ CSS_THEME }}
+  </style>
+
+  <!-- App-specific styling -->
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--rewst-light, #f4f6fa);
+      margin: 0;
+    }
+    @keyframes brc-spin { to { transform: rotate(360deg); } }
+    #loading-spinner {
+      width: 36px; height: 36px;
+      border: 3px solid rgba(0,148,144,0.12);
+      border-top-color: #009490;
+      border-radius: 50%;
+      animation: brc-spin 0.75s linear infinite;
+      margin: 0 auto 16px;
+    }
+    #loading-overlay { transition: opacity 0.35s ease; }
+    #loading-overlay.fade-out { opacity: 0; pointer-events: none; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
+    html.dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
+    html.dark ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+  </style>
+</head>
+<body>
+
+  <!-- Boot overlay --><div id="loading-overlay" class="fixed inset-0 z-50 flex items-center justify-center" style="background:var(--rewst-light, #0F172A);"><div class="text-center"><div id="loading-spinner"></div><p style="color:var(--rewst-dark-gray, #E5E7EB);font-weight:500;font-size:13px;letter-spacing:0.04em;">Loading billing reconciliation&hellip;</p></div></div>
+
+  <!-- App root -->
+  <div id="app-root" class="hidden">
+    <main id="page-content" style="padding:0;margin:0;min-height:100vh;"></main>
+  </div>
+
+  <script type="module">
+    // ============================================
+    // BILLING RECONCILIATION — Boot
+    // ============================================
+
+    {{ GRAPHQL_LIB }}
+    {{ DOM_BUILDER }}
+
+    (async function() {
+      const _start = Date.now();
+      const DEBUG  = window.DEBUG_MODE || false;
+      const log = (...a) => { if (DEBUG) console.log('[BillingReconciliation]', ...a); };
+
+      const rewst = new RewstApp({ debug: DEBUG });
+      try {
+        await rewst.init();
+        log('Initialized, orgId:', rewst.getOrgId());
+      } catch (error) {
+        console.error('[BillingReconciliation] init failed', error);
+        if (error.isSessionExpired && RewstDOM.showSessionExpired) {
+          RewstDOM.showSessionExpired(error.loginUrl);
+        }
+        return;
+      }
+
+      window.rewst    = rewst;
+      window.rewstApp = rewst;
+      window.RewstDOM = RewstDOM;
+
+      const _pages = {};
+      function registerPage(name, fn) { _pages[name] = fn; }
+      async function navigateTo(name) {
+        const el = document.getElementById('page-content');
+        if (!_pages[name]) {
+          el.innerHTML = `<p style="color:#ef4444;padding:20px;">Page not found: ${name}</p>`;
+          return;
+        }
+        el.innerHTML = '';
+        await _pages[name](el);
+      }
+      window.registerPage = registerPage;
+      window.navigateTo   = navigateTo;
+
+      // ============================================
+      // PAGE MODULE — substituted by build.js
+      // ============================================
+      {{ PAGE_BILLING_RECON }}
+
+      // Show app once ready
+      const elapsed = Date.now() - _start;
+      await new Promise(r => setTimeout(r, Math.max(0, 500 - elapsed)));
+      const overlay = document.getElementById('loading-overlay');
+      overlay.classList.add('fade-out');
+      setTimeout(() => { overlay.style.display = 'none'; }, 380);
+      document.getElementById('app-root').classList.remove('hidden');
+
+      await navigateTo('billing-reconciliation');
+      log('Billing Reconciliation ready');
+    })();
+  </script>
+</body>
+</html>

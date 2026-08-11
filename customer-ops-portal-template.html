@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Customer Ops Portal</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Class-based dark mode. This app is dark-only (no toggle) — the
+    // wireframe it's built from has a single dark navy/teal theme.
+    tailwind.config = { darkMode: 'class' };
+  </script>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- Rewst CSS theme (base) -->
+  <style>
+    {{ CSS_THEME }}
+  </style>
+
+  <!-- Customer Ops Portal theme overlay — reskins the base theme + RewstDOM
+       components to match the customer's dark navy/teal wireframe -->
+  <style>
+    {{ PORTAL_THEME }}
+  </style>
+
+  <!-- Boot styling -->
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    @keyframes ops-spin { to { transform: rotate(360deg); } }
+    #loading-spinner {
+      width: 36px; height: 36px;
+      border: 3px solid rgba(20,184,166,0.15);
+      border-top-color: #14b8a6;
+      border-radius: 50%;
+      animation: ops-spin 0.75s linear infinite;
+      margin: 0 auto 16px;
+    }
+    #loading-overlay { transition: opacity 0.35s ease; }
+    #loading-overlay.fade-out { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body style="background:#0f1117;margin:0;">
+
+  <!-- Boot overlay — kept on ONE line: Rewst's Jinja2 pass can turn real newlines inside raw (non-script) HTML text into literal visible "\n" characters. See CLAUDE.md "Boot Overlay Must Stay on One Line". -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 flex items-center justify-center" style="background:#0f1117;"><div class="text-center"><div id="loading-spinner"></div><p style="color:#64748b;font-weight:500;font-size:13px;letter-spacing:0.04em;">Loading your workspace&hellip;</p></div></div>
+
+  <!-- App root -->
+  <div id="app-root" class="hidden">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar fixed left-0 top-0 h-screen flex flex-col z-50">
+      <div class="sidebar-logo">
+        <div class="logo-icon">M</div>
+        <span class="logo-text">MSP Portal</span>
+      </div>
+      <div class="sidebar-section-label">Pages</div>
+      <nav class="flex-1 overflow-y-auto">
+        <a href="#" class="sidebar-item active" data-page="catalog" data-title="Service Catalog" data-subtitle="Select a form to submit a request — you'll be redirected to Rewst"><span class="material-icons nav-icon">storefront</span><span class="nav-text">Service Catalog</span></a>
+        <a href="#" class="sidebar-item" data-page="tickets" data-title="Tickets" data-subtitle="Track, manage, and resolve support tickets"><span class="material-icons nav-icon">confirmation_number</span><span class="nav-text">Tickets</span></a>
+        <a href="#" class="sidebar-item" data-page="users" data-title="Users" data-subtitle="Synced from Microsoft 365 and ConnectWise PSA"><span class="material-icons nav-icon">group</span><span class="nav-text">Users</span></a>
+        <a href="#" class="sidebar-item" data-page="assets" data-title="Assets" data-subtitle="Devices, BitLocker encryption, Huntress agents, and network hardware"><span class="material-icons nav-icon">dns</span><span class="nav-text">Assets</span></a>
+        <a href="#" class="sidebar-item" data-page="invoices" data-title="Invoices" data-subtitle="Billing history and payment management"><span class="material-icons nav-icon">receipt_long</span><span class="nav-text">Invoices</span></a>
+        <a href="#" class="sidebar-item" data-page="reports" data-title="Reports" data-subtitle="Generate and download operational and security reports"><span class="material-icons nav-icon">bar_chart</span><span class="nav-text">Reports</span></a>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <div id="main-content" class="main-content min-h-screen">
+
+      <!-- Topbar -->
+      <div id="sticky-header" class="sticky-header py-3.5 px-7">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-lg font-bold transition-all">Service Catalog</h1>
+            <p class="header-subtitle text-xs mt-0.5">Select a form to submit a request — you'll be redirected to Rewst</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="ops-btn-icon" title="Refresh" id="ops-refresh-btn"><span class="material-icons" style="font-size:16px;">refresh</span></button>
+            <button class="ops-btn-icon" title="Settings"><span class="material-icons" style="font-size:16px;">settings</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page content -->
+      <div class="px-7 pb-8 pt-6">
+        <main id="page-content"></main>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module">
+    // ============================================
+    // CUSTOMER OPS PORTAL — Boot
+    // ============================================
+
+    {{ GRAPHQL_LIB }}
+    {{ DOM_BUILDER }}
+
+    (async function() {
+      const _start = Date.now();
+      const DEBUG  = window.DEBUG_MODE || false;
+      const log = (...a) => { if (DEBUG) console.log('[CustomerOpsPortal]', ...a); };
+
+      const rewst = new RewstApp({ debug: DEBUG });
+      try {
+        await rewst.init();
+        log('Initialized, orgId:', rewst.getOrgId());
+      } catch (error) {
+        console.error('[CustomerOpsPortal] init failed', error);
+        if (error.isSessionExpired && RewstDOM.showSessionExpired) {
+          RewstDOM.showSessionExpired(error.loginUrl);
+        }
+        return;
+      }
+
+      window.rewst    = rewst;
+      window.rewstApp = rewst;
+      window.RewstDOM = RewstDOM;
+
+      // ============================================
+      // PAGE REGISTRY
+      // ============================================
+      const _pages = {};
+      function registerPage(name, fn) { _pages[name] = fn; }
+      async function navigateTo(name) {
+        const el = document.getElementById('page-content');
+        if (!_pages[name]) {
+          el.innerHTML = `<p style="color:#ef4444;padding:20px;">Page not found: ${name}</p>`;
+          return;
+        }
+        el.innerHTML = '';
+        await _pages[name](el);
+      }
+      window.registerPage = registerPage;
+      window.navigateTo   = navigateTo;
+
+      // ============================================
+      // PAGE MODULES — substituted by build.js
+      // ============================================
+      {{ PAGE_PORTAL }}
+
+      // ============================================
+      // SIDEBAR NAVIGATION
+      // ============================================
+      const navLinks = document.querySelectorAll('.sidebar-item');
+      navLinks.forEach(link => {
+        link.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const pageName = link.dataset.page;
+          navLinks.forEach(l => l.classList.remove('active'));
+          link.classList.add('active');
+          document.querySelector('#sticky-header h1').textContent = link.dataset.title || '';
+          document.querySelector('#sticky-header .header-subtitle').textContent = link.dataset.subtitle || '';
+          await navigateTo(pageName);
+        });
+      });
+
+      // ============================================
+      // BOOT — fade out overlay, show app, render first page
+      // ============================================
+      const elapsed = Date.now() - _start;
+      await new Promise(r => setTimeout(r, Math.max(0, 400 - elapsed)));
+      const overlay = document.getElementById('loading-overlay');
+      overlay.classList.add('fade-out');
+      setTimeout(() => { overlay.style.display = 'none'; }, 380);
+      document.getElementById('app-root').classList.remove('hidden');
+
+      await navigateTo('catalog');
+      log('Customer Ops Portal ready');
+    })();
+  </script>
+
+</body>
+</html>

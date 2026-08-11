@@ -1,0 +1,374 @@
+/* ============================================================
+   CUSTOMER OPS PORTAL — THEME OVERLAY
+   ============================================================
+   Loaded AFTER src/rewst-override-tailwind.css (via the
+   PORTAL_THEME marker in customer-ops-portal-template.html)
+   so these rules win the cascade without needing to fight
+   Tailwind's generated dark: utility classes everywhere.
+
+   This app is dark-only (no light/dark toggle) — it's a faithful
+   reskin of a customer-provided wireframe (uploaded wireframe.html).
+   Colors below are lifted directly from that wireframe so the
+   compiled app matches it as closely as possible while still
+   reusing RewstDOM.createTable for every data table (search/sort/
+   filter/pagination) instead of hand-rolling table logic.
+
+   Structural chrome (sidebar, topbar, stat cards, catalog cards,
+   report cards, tabs, badges, tree nav, bitlocker/invoice bits) is
+   hand-rolled to match the wireframe pixel-for-pixel — RewstDOM has
+   no equivalent components for those, and this codebase's precedent
+   for a custom-themed standalone portal (see pages/msp-portal.js) is
+   to hand-roll chrome and only reuse the shared lib for the pieces
+   that are genuinely complex (tables, forms, autocomplete).
+   ============================================================ */
+
+:root {
+  --ops-bg:          #0f1117;
+  --ops-sidebar-bg:  #161b27;
+  --ops-border:      #1e2535;
+  --ops-card:        #1a1f2e;
+  --ops-header-bg:   #161b27;
+  --ops-hover:       #1e2535;
+  --ops-input-bg:    #1e2535;
+  --ops-input-border:#2d3748;
+
+  --ops-text-primary:  #e2e8f0;
+  --ops-text-secondary:#94a3b8;
+  --ops-text-muted:    #64748b;
+  --ops-text-faint:    #4a5568;
+
+  --ops-accent:      #14b8a6;
+  --ops-accent-bg:   #1a2744;
+  --ops-warn:        #f59e0b;
+  --ops-danger:      #ef4444;
+  --ops-success:     #34d399;
+  --ops-blue:         #60a5fa;
+  --ops-purple:       #a78bfa;
+}
+
+/* ============================================================
+   PAGE / SHELL
+   ============================================================ */
+html.dark, body {
+  background: var(--ops-bg) !important;
+  color: var(--ops-text-primary);
+  overscroll-behavior: none;
+}
+#app-root, #main-content, .page-content {
+  background: var(--ops-bg);
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--ops-bg); }
+::-webkit-scrollbar-thumb { background: var(--ops-input-border); border-radius: 4px; }
+
+/* ============================================================
+   SIDEBAR — overrides the shared .sidebar/.sidebar-item structural
+   classes (width/margin transitions kept from the shared CSS; look
+   reskinned here to match the wireframe's dark nav exactly).
+   ============================================================ */
+.sidebar {
+  background: var(--ops-sidebar-bg) !important;
+  border-right: 1px solid var(--ops-border) !important;
+}
+.sidebar-logo {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--ops-border);
+}
+.sidebar-logo .logo-icon {
+  width: 28px; height: 28px; background: var(--ops-accent); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #0f1117; flex-shrink: 0;
+}
+.sidebar-logo .logo-text {
+  font-size: 14px; font-weight: 600; color: var(--ops-text-primary);
+}
+.sidebar .sidebar-section-label {
+  padding: 16px 20px 6px; font-size: 10px; font-weight: 600;
+  color: var(--ops-text-faint); text-transform: uppercase; letter-spacing: 0.08em;
+}
+.sidebar-item {
+  display: flex !important; align-items: center; gap: 10px;
+  padding: 9px 12px !important; margin: 1px 8px; border-radius: 6px;
+  font-size: 13px; color: var(--ops-text-secondary) !important;
+  border-left: 2px solid transparent !important;
+  background: transparent !important;
+}
+.sidebar-item:hover {
+  background: var(--ops-border) !important;
+  color: var(--ops-text-primary) !important;
+}
+.sidebar-item.active {
+  background: var(--ops-accent-bg) !important;
+  color: var(--ops-accent) !important;
+  border-left: 2px solid var(--ops-accent) !important;
+}
+.sidebar .nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+.sidebar.collapsed .sidebar-logo .logo-text { display: none; }
+
+/* ============================================================
+   TOPBAR / STICKY HEADER
+   ============================================================ */
+.sticky-header {
+  background: var(--ops-sidebar-bg) !important;
+  border-bottom: 1px solid var(--ops-border) !important;
+  box-shadow: none !important;
+}
+.sticky-header h1 { color: var(--ops-text-primary) !important; }
+.sticky-header .header-subtitle { color: var(--ops-text-muted) !important; }
+
+.ops-btn-primary, .ops-btn-outline, .ops-btn-icon {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font-size: 12px; font-weight: 600; border-radius: 6px; transition: all .15s;
+}
+.ops-btn-primary {
+  background: var(--ops-accent); color: #0f1117; border: none; padding: 7px 14px;
+}
+.ops-btn-primary:hover { filter: brightness(1.08); }
+.ops-btn-outline {
+  background: transparent; color: var(--ops-text-secondary);
+  border: 1px solid var(--ops-input-border); padding: 7px 14px;
+}
+.ops-btn-outline:hover { color: var(--ops-text-primary); border-color: var(--ops-text-muted); }
+.ops-btn-icon {
+  background: transparent; border: 1px solid var(--ops-input-border); color: var(--ops-text-secondary);
+  width: 32px; height: 32px; justify-content: center; font-size: 14px; padding: 0;
+}
+.ops-btn-icon:hover { color: var(--ops-text-primary); border-color: var(--ops-text-muted); }
+.ops-btn-sm { padding: 4px 10px !important; font-size: 11px !important; }
+
+/* ============================================================
+   FILTER BAR
+   ============================================================ */
+.ops-filter-bar { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+.ops-search-input {
+  background: var(--ops-input-bg); border: 1px solid var(--ops-input-border); border-radius: 6px;
+  padding: 8px 12px; color: var(--ops-text-primary); font-size: 13px; width: 280px;
+}
+.ops-search-input::placeholder { color: var(--ops-text-faint); }
+.ops-filter-select {
+  background: var(--ops-input-bg); border: 1px solid var(--ops-input-border); border-radius: 6px;
+  padding: 8px 12px; color: var(--ops-text-secondary); font-size: 12px; cursor: pointer;
+}
+
+/* ============================================================
+   STAT CARDS
+   ============================================================ */
+.ops-stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 24px; }
+.ops-stats-row-3 { grid-template-columns: repeat(3,1fr); }
+.ops-stats-row-2 { grid-template-columns: repeat(2,1fr); }
+.ops-stat-card { background: var(--ops-card); border: 1px solid var(--ops-border); border-radius: 8px; padding: 16px; }
+.ops-stat-label { font-size: 11px; color: var(--ops-text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.ops-stat-value { font-size: 26px; font-weight: 700; color: var(--ops-text-primary); }
+.ops-stat-sub   { font-size: 11px; color: var(--ops-text-muted); margin-top: 4px; }
+.ops-stat-accent { color: var(--ops-accent) !important; }
+.ops-stat-warn   { color: var(--ops-warn) !important; }
+.ops-stat-danger { color: var(--ops-danger) !important; }
+.ops-stat-blue   { color: var(--ops-blue) !important; }
+
+/* ============================================================
+   BADGES — wireframe's own palette (distinct from RewstDOM's
+   shared badge-teal/success/error/warning naming; safe to define
+   here since this compiled app doesn't reuse those shared classes
+   in this file, and this stylesheet loads last so it wins if it
+   ever does)
+   ============================================================ */
+.ops-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 20px;
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.ops-badge-green  { background: #0d3d2f !important; color: #34d399 !important; }
+.ops-badge-yellow { background: #3d2e0d !important; color: #fbbf24 !important; }
+.ops-badge-red    { background: #3d0d0d !important; color: #f87171 !important; }
+.ops-badge-blue   { background: #0d1f3d !important; color: #60a5fa !important; }
+.ops-badge-gray   { background: #1e2535 !important; color: #64748b !important; }
+.ops-badge-teal   { background: #0d2d2d !important; color: #14b8a6 !important; }
+.ops-badge-purple { background: #1f0d3d !important; color: #a78bfa !important; }
+
+/* ============================================================
+   RewstDOM.createTable REBRAND — the container/header/row/cell
+   classes below come straight from src/rewst-dom-builder.js.
+   Overriding by exact utility-class selector (rather than
+   reinventing the table) keeps all of createTable's sort/search/
+   filter/pagination logic intact while making it look native to
+   this app's dark navy palette.
+   ============================================================ */
+.rewst-table-container.bg-white,
+.rewst-table-container.dark\:bg-gray-800 {
+  background: var(--ops-card) !important;
+  border-color: var(--ops-border) !important;
+  box-shadow: none !important;
+}
+.rewst-table-container h3.text-rewst-black { color: var(--ops-text-primary) !important; }
+.rewst-table-container thead th {
+  color: var(--ops-text-faint) !important;
+  background: transparent !important;
+  border-color: var(--ops-border) !important;
+}
+.rewst-table-container thead th:hover { background: var(--ops-hover) !important; }
+.rewst-table-container tbody tr {
+  background: transparent !important;
+  border-color: var(--ops-border) !important;
+}
+.rewst-table-container tbody tr:hover { background: var(--ops-hover) !important; }
+.rewst-table-container tbody td { color: var(--ops-text-secondary) !important; }
+.rewst-table-container tbody td.text-gray-900,
+.rewst-table-container tbody td.dark\:text-gray-100 { color: var(--ops-text-primary) !important; }
+.rewst-table-container input[type="text"],
+.rewst-table-container input[type="date"] {
+  background: var(--ops-input-bg) !important;
+  border-color: var(--ops-input-border) !important;
+  color: var(--ops-text-primary) !important;
+}
+.rewst-table-container input::placeholder { color: var(--ops-text-faint) !important; }
+.rewst-table-container button {
+  border-color: var(--ops-input-border) !important;
+}
+.rewst-table-container button.text-gray-700,
+.rewst-table-container button.text-rewst-teal {
+  color: var(--ops-text-secondary) !important;
+  background: transparent !important;
+}
+.rewst-table-container button.bg-rewst-teal {
+  background: var(--ops-accent) !important;
+  border-color: var(--ops-accent) !important;
+  color: #0f1117 !important;
+}
+.rewst-table-container button:hover { filter: brightness(1.15); }
+.rewst-table-container .bg-white.dark\:bg-gray-800.border {
+  background: var(--ops-card) !important;
+  border-color: var(--ops-border) !important;
+}
+.rewst-table-container .text-gray-700,
+.rewst-table-container .text-gray-500,
+.rewst-table-container .text-gray-400 { color: var(--ops-text-muted) !important; }
+.rewst-table-container select { background: var(--ops-input-bg) !important; color: var(--ops-text-primary) !important; border-color: var(--ops-input-border) !important; }
+
+/* ============================================================
+   TAB BAR (Assets sub-tabs)
+   ============================================================ */
+.ops-tab-bar { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--ops-border); }
+.ops-tab-btn {
+  padding: 8px 16px; font-size: 13px; font-weight: 500; color: var(--ops-text-muted);
+  cursor: pointer; border: none; background: transparent;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s;
+}
+.ops-tab-btn:hover { color: var(--ops-text-primary); }
+.ops-tab-btn.active { color: var(--ops-accent); border-bottom-color: var(--ops-accent); }
+
+/* ============================================================
+   TABLE CARD WRAPPER (title bar above a RewstDOM table)
+   ============================================================ */
+.ops-table-card-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 0 12px; margin-bottom: -8px;
+}
+.ops-table-card-title { font-size: 14px; font-weight: 600; color: var(--ops-text-primary); }
+
+/* ============================================================
+   SERVICE CATALOG CARDS
+   ============================================================ */
+.ops-catalog-section { margin-bottom: 32px; }
+.ops-catalog-section-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--ops-border);
+}
+.ops-catalog-section-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.ops-catalog-section-title { font-size: 14px; font-weight: 700; color: var(--ops-text-primary); }
+.ops-catalog-section-count { font-size: 11px; color: var(--ops-text-faint); margin-left: 4px; }
+.ops-form-card-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.ops-form-card {
+  background: var(--ops-card); border: 1px solid var(--ops-border); border-radius: 8px;
+  padding: 16px; cursor: pointer; transition: all 0.15s; text-decoration: none;
+  display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden;
+}
+.ops-form-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--card-accent, var(--ops-accent)); opacity: 0; transition: opacity 0.15s;
+}
+.ops-form-card:hover { border-color: var(--card-accent, var(--ops-accent)); background: var(--ops-hover); transform: translateY(-1px); }
+.ops-form-card:hover::before { opacity: 1; }
+.ops-form-card-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.ops-form-card-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; background: var(--card-icon-bg,#0d2d2d); flex-shrink: 0; }
+.ops-form-card-title { font-size: 13px; font-weight: 600; color: var(--ops-text-primary); line-height: 1.4; }
+.ops-form-card-desc  { font-size: 11px; color: var(--ops-text-muted); line-height: 1.5; flex: 1; }
+.ops-form-card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--ops-border); margin-top: auto; }
+.ops-form-card-sla { font-size: 10px; color: var(--ops-text-faint); }
+.ops-form-card-btn { font-size: 10px; font-weight: 600; color: var(--card-accent, var(--ops-accent)); }
+.ops-form-card-btn::after { content: ' \2192'; }
+.ops-placeholder-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--ops-border); border: 1px dashed var(--ops-input-border); border-radius: 4px; padding: 2px 6px; font-size: 9px; color: var(--ops-text-faint); font-family: monospace; }
+
+/* ============================================================
+   USERS PAGE
+   ============================================================ */
+.ops-user-avatar {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--ops-accent-bg);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--ops-blue); flex-shrink: 0;
+}
+.ops-user-cell { display: flex; align-items: center; gap: 10px; }
+.ops-source-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+.ops-source-m365 { background: #0d1f3d; color: #60a5fa; }
+.ops-source-cw   { background: #0d2d2d; color: #14b8a6; }
+.ops-source-both { background: #1f0d3d; color: #a78bfa; }
+
+/* ============================================================
+   REPORTS PAGE
+   ============================================================ */
+.ops-reports-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+.ops-report-card {
+  background: var(--ops-card); border: 1px solid var(--ops-border); border-radius: 8px;
+  padding: 20px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden;
+}
+.ops-report-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--card-accent, var(--ops-accent));
+}
+.ops-report-card:hover { border-color: var(--card-accent, var(--ops-accent)); transform: translateY(-1px); }
+.ops-report-card-icon { font-size: 24px; margin-bottom: 12px; }
+.ops-report-card-title { font-size: 14px; font-weight: 600; color: var(--ops-text-primary); margin-bottom: 6px; }
+.ops-report-card-desc  { font-size: 12px; color: var(--ops-text-muted); line-height: 1.5; }
+.ops-report-card-meta  { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ops-border); }
+.ops-report-card-last  { font-size: 10px; color: var(--ops-text-faint); }
+.ops-chart-bar-wrap { display: flex; align-items: flex-end; gap: 6px; height: 80px; padding: 10px 0 0; }
+.ops-chart-bar { flex: 1; background: var(--ops-accent); border-radius: 3px 3px 0 0; opacity: 0.7; min-width: 16px; transition: opacity 0.15s; }
+.ops-chart-bar:hover { opacity: 1; }
+.ops-chart-bar.warn { background: var(--ops-warn); }
+.ops-chart-bar.danger { background: var(--ops-danger); }
+
+/* ============================================================
+   ASSETS — tree nav
+   ============================================================ */
+.ops-config-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
+.ops-config-tree { background: var(--ops-card); border: 1px solid var(--ops-border); border-radius: 8px; padding: 14px; align-self: start; }
+.ops-tree-item { padding: 7px 10px; border-radius: 5px; font-size: 13px; color: var(--ops-text-secondary); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.ops-tree-item:hover  { background: var(--ops-hover); color: var(--ops-text-primary); }
+.ops-tree-item.active { background: var(--ops-accent-bg); color: var(--ops-accent); }
+.ops-tree-child { padding-left: 26px; }
+
+/* ============================================================
+   BITLOCKER
+   ============================================================ */
+.ops-bitlocker-status { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.ops-bl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+.ops-bl-enc  { background: #34d399; }
+.ops-bl-warn { background: #fbbf24; }
+.ops-bl-off  { background: #f87171; }
+
+/* ============================================================
+   INVOICE
+   ============================================================ */
+.ops-invoice-summary { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+.ops-inv-total-card { background: var(--ops-card); border: 1px solid var(--ops-border); border-radius: 8px; padding: 20px; }
+.ops-inv-total-label  { font-size: 12px; color: var(--ops-text-muted); margin-bottom: 6px; }
+.ops-inv-total-amount { font-size: 32px; font-weight: 700; color: var(--ops-text-primary); }
+.ops-inv-due { font-size: 12px; color: #f87171; margin-top: 6px; }
+
+/* ============================================================
+   GENERIC CARD (alerts, sync bar, compliance bar)
+   ============================================================ */
+.ops-card {
+  background: var(--ops-card); border: 1px solid var(--ops-border); border-radius: 8px; padding: 16px 18px;
+}
